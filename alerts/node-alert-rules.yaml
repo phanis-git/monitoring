@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-resource-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: node-resource-alerts
+      rules:
+
+        # Node CPU usage above 80%
+        - alert: NodeCPUUsageHigh
+          expr: |
+            (
+              100 * (
+                1 - avg by (instance) (
+                  rate(node_cpu_seconds_total{mode="idle"}[5m])
+                )
+              )
+            ) > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU usage on node {{ $labels.instance }}"
+            description: "Node CPU usage is above 80% for more than 5 minutes. Current value: {{ $value | printf \"%.2f\" }}%"
+
+        # Node memory usage above 90%
+        - alert: NodeMemoryUsageHigh
+          expr: |
+            (
+              100 * (
+                1 -
+                node_memory_MemAvailable_bytes
+                /
+                node_memory_MemTotal_bytes
+              )
+            ) > 90
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High memory usage on node {{ $labels.instance }}"
+            description: "Node memory usage is above 90% for more than 5 minutes. Current value: {{ $value | printf \"%.2f\" }}%"
+
+
